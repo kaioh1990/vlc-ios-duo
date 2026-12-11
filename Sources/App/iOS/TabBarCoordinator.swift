@@ -151,6 +151,11 @@ class TabBarCoordinator: NSObject {
 
         editToolbar.backgroundColor = colors.tabBarColor
 
+        // Library screens end at the safe area; paint what lies below them (the home
+        // indicator strip on the iPhone Duo) in the theme background instead of black.
+        tabBarController.view.backgroundColor = colors.background
+        tabBarController.viewControllers?.forEach { $0.view.backgroundColor = colors.background }
+
         tabBarController.viewControllers?.forEach {
             if let navController = $0 as? UINavigationController, navController.topViewController is SettingsController {
                 navController.navigationBar.isTranslucent = false
