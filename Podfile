@@ -14,7 +14,7 @@ def shared_pods
 end
 
 target 'VLC-iOS' do
-  platform :ios, '9.0'
+  platform :ios, '15.0'
   shared_pods
   pod 'OBSlider', '1.1.0'
   pod 'InAppSettingsKit', :git => 'https://github.com/Mikanbu/InAppSettingsKit.git', :commit => 'a429840' #tvOS fix
@@ -37,7 +37,7 @@ target 'VLC-iOS' do
 end
 
 target 'VLC-iOS-Screenshots' do
-  platform :ios, '9.0'
+  platform :ios, '15.0'
   inherit! :search_paths
   pod 'SimulatorStatusMagic'
 end
@@ -51,13 +51,21 @@ target 'VLC-tvOS' do
 end
 
 post_install do |installer_representation|
+  # Xcode 27 SDK: netinet6/in6.h is private; netinet/in.h already provides it
+  Dir.glob('Pods/AFNetworking/AFNetworking/*.m').each do |afn|
+    src = File.read(afn)
+    next unless src.include?("#import <netinet6/in6.h>\n")
+    File.chmod(0644, afn)
+    File.write(afn, src.sub("#import <netinet6/in6.h>\n", ''))
+  end
   installer_representation.pods_project.targets.each do |target|
      installer_representation.pods_project.build_configurations.each do |config|
        config.build_settings['SKIP_INSTALL'] = 'YES'
-       config.build_settings['ARCHS'] = 'armv7 armv7s arm64 i386 x86_64'
+       config.build_settings['ARCHS'] = 'arm64'
        config.build_settings['CLANG_CXX_LIBRARY'] = 'libc++'
      end
     target.build_configurations.each do |config|
+        config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
         xcconfig_path = config.base_configuration_reference.real_path
         xcconfig = File.read(xcconfig_path)
         new_xcconfig = xcconfig.sub('-l"sqlite3"', '')
