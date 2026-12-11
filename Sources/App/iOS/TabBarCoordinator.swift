@@ -94,20 +94,29 @@ class TabBarCoordinator: NSObject {
 
         //Setting this in appearanceManager doesn't update tabbar and UINavigationbar of the settingsViewController on change hence we do it here
         tabBar.isTranslucent = true
-        tabBar.backgroundColor = colors.tabBarColor
-        tabBar.barTintColor = colors.tabBarColor
-        tabBar.itemPositioning = .fill
+        if #available(iOS 26.0, *) {
+            // The iOS 26 tab bar draws its own material and may be placed as a floating
+            // side bar (e.g. on a wide iPhone screen). The legacy styling below stops it
+            // from drawing its items there, so only set the selection tint.
+            tabBarController.view.tintColor = colors.orangeUI
+        } else {
+            tabBar.backgroundColor = colors.tabBarColor
+            tabBar.barTintColor = colors.tabBarColor
+            tabBar.itemPositioning = .fill
+        }
 
         bottomBar.isTranslucent = false
         bottomBar.backgroundColor = colors.tabBarColor
         bottomBar.barTintColor = colors.tabBarColor
         bottomBar.itemPositioning = .fill
 
-        tabBarLayer.shadowOffset = CGSize(width: 0, height: 0)
-        tabBarLayer.shadowRadius = 1.0
-        tabBarLayer.shadowColor = colors.cellDetailTextColor.cgColor
-        tabBarLayer.shadowOpacity = 0.6
-        tabBarLayer.shadowPath = UIBezierPath(rect: tabBar.bounds).cgPath
+        if #unavailable(iOS 26.0) {
+            tabBarLayer.shadowOffset = CGSize(width: 0, height: 0)
+            tabBarLayer.shadowRadius = 1.0
+            tabBarLayer.shadowColor = colors.cellDetailTextColor.cgColor
+            tabBarLayer.shadowOpacity = 0.6
+            tabBarLayer.shadowPath = UIBezierPath(rect: tabBar.bounds).cgPath
+        }
 
         bottomBarLayer.shadowOffset = CGSize(width: 0, height: 0)
         bottomBarLayer.shadowRadius = 1.0
