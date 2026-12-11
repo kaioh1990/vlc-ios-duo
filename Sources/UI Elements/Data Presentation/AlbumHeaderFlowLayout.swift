@@ -38,7 +38,7 @@ class AlbumHeaderLayout: UICollectionViewFlowLayout {
     }
 
     func getHeaderSize(with width: CGFloat) -> CGSize {
-        let isLandscape: Bool = UIDevice.current.orientation.isLandscape
+        let isLandscape: Bool = width > (collectionView?.bounds.height ?? width)
         let headerHeight: CGFloat = isLandscape ? 250.0 : 350.0
 
         return CGSize(width: width, height: headerHeight)

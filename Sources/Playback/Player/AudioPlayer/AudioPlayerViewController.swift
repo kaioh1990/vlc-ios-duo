@@ -27,6 +27,8 @@ class AudioPlayerViewController: PlayerViewController {
 
     private var isQueueHidden: Bool = true
 
+    // TODO: Modernization - Consider adopting `prefersInterfaceOrientationLocked` (iOS 26+)
+    // as the modern replacement for orientation locking via `supportedInterfaceOrientations`.
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         get { return UIInterfaceOrientationMask.allButUpsideDown }
     }
@@ -98,9 +100,9 @@ class AudioPlayerViewController: PlayerViewController {
             changeOutputView(to: externalOutputView.displayView)
         }
 
-        let orientation = getDeviceOrientation()
-        audioPlayerView.updateConstraints(for: orientation)
-        mediaScrubProgressBar.shouldHideScrubLabels = orientation.isLandscape ? true : false
+        let isLandscape = view.bounds.width > view.bounds.height
+        audioPlayerView.updateConstraints(for: isLandscape ? .landscapeLeft : .portrait)
+        mediaScrubProgressBar.shouldHideScrubLabels = isLandscape
 
         let displayShortcutView: Bool = UserDefaults.standard.bool(forKey: kVLCPlayerShowPlaybackSpeedShortcut)
         audioPlayerView.shouldDisplaySecondaryStackView(displayShortcutView)
@@ -115,9 +117,9 @@ class AudioPlayerViewController: PlayerViewController {
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
-        let orientation = getDeviceOrientation()
-        audioPlayerView.updateConstraints(for: orientation)
-        mediaScrubProgressBar.shouldHideScrubLabels = orientation.isLandscape ? true : false
+        let isLandscape = size.width > size.height
+        audioPlayerView.updateConstraints(for: isLandscape ? .landscapeLeft : .portrait)
+        mediaScrubProgressBar.shouldHideScrubLabels = isLandscape
     }
 
     // MARK: Public methods
@@ -296,29 +298,6 @@ class AudioPlayerViewController: PlayerViewController {
         playerController.isInterfaceLocked = !enabled
     }
 
-    private func getDeviceOrientation() -> UIDeviceOrientation {
-        // Return the correct device orientation even if it is detected
-        // as flat.
-        let orientation = UIDevice.current.orientation
-
-        if orientation.isFlat {
-            let statusBarOrientation = UIApplication.shared.statusBarOrientation
-            switch statusBarOrientation {
-            case .portrait:
-                return .portrait
-            case .landscapeLeft:
-                return .landscapeLeft
-            case .landscapeRight:
-                return .landscapeRight
-            case .portraitUpsideDown:
-                return .portraitUpsideDown
-            default:
-                return .unknown
-            }
-        }
-
-        return orientation
-    }
 }
 
 // MARK: - AudioPlayerViewDelegate

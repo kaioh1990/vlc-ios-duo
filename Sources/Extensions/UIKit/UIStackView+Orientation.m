@@ -31,6 +31,9 @@
 
 @implementation UIStackView(Orientation)
 
+// TODO: Modernization - This rotation request reads the interface orientation to choose the
+// target orientation; window bounds/size classes cannot express a rotation target, so the
+// orientation source stays until the toggle logic is redesigned.
 - (void)vlc_toggleOrientation
 {
     if (@available(iOS 16.0, *)) {

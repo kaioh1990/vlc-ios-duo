@@ -284,7 +284,7 @@ class MediaCategoryViewController: UICollectionViewController, UISearchBarDelega
         collectionView?.register(AlbumHeader.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader, withReuseIdentifier: AlbumHeader.headerID)
         collectionView.collectionViewLayout = albumFlowLayout
         collectionView.translatesAutoresizingMaskIntoConstraints = false
-        let isLandscape: Bool = UIDevice.current.orientation.isLandscape
+        let isLandscape: Bool = view.bounds.width > view.bounds.height
         let constant: CGFloat
         if let navigationBarHeight = navigationController?.navigationBar.frame.height {
             constant = isLandscape ? navigationBarHeight : navigationBarHeight * 2

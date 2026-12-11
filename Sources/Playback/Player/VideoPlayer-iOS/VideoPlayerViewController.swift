@@ -130,6 +130,8 @@ class VideoPlayerViewController: UIViewController {
 
     private var orientations = UIInterfaceOrientationMask.allButUpsideDown
 
+    // TODO: Modernization - Consider adopting `prefersInterfaceOrientationLocked` (iOS 26+)
+    // as the modern replacement for orientation locking via `supportedInterfaceOrientations`.
     @objc override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
         get { return self.orientations }
         set { self.orientations = newValue }
@@ -163,7 +165,7 @@ class VideoPlayerViewController: UIViewController {
         if UIDevice.current.userInterfaceIdiom == UIUserInterfaceIdiom.pad && !playerController.isControlsHidden {
             return false
         }
-        if UIApplication.shared.statusBarOrientation == UIInterfaceOrientation.portrait && !playerController.isControlsHidden {
+        if view.bounds.height > view.bounds.width && !playerController.isControlsHidden {
             return false
         }
         return true
@@ -286,7 +288,7 @@ class VideoPlayerViewController: UIViewController {
     let notificationCenter = NotificationCenter.default
 
     private(set) lazy var titleSelectionView: TitleSelectionView = {
-        let isLandscape = UIDevice.current.orientation.isLandscape
+        let isLandscape = view.bounds.width > view.bounds.height
         let titleSelectionView = TitleSelectionView(frame: .zero,
                                                     orientation: isLandscape ? .horizontal : .vertical)
         titleSelectionView.delegate = self
@@ -779,10 +781,13 @@ class VideoPlayerViewController: UIViewController {
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
-        let isLandscape: Bool = size.width >= view.frame.size.width
+        let isLandscape: Bool = size.width > size.height
 
         titleSelectionView.mainStackView.axis = isLandscape ? .horizontal : .vertical
         titleSelectionView.mainStackView.distribution = isLandscape ? .fillEqually : .fill
+        coordinator.animate(alongsideTransition: { [weak self] _ in
+            self?.setNeedsStatusBarAppearanceUpdate()
+        })
     }
 }
 
@@ -805,10 +810,9 @@ private extension VideoPlayerViewController {
 
         // 30.0 represents the exact size of the notch
         let constant: CGFloat = playbackService.currentAspectRatio != AspectRatio.fillToScreen.rawValue ? 30.0 : 0.0
-        let interfaceOrientation = UIApplication.shared.statusBarOrientation
+        let isLandscape = view.bounds.width > view.bounds.height
 
-        if interfaceOrientation == .landscapeLeft
-            || interfaceOrientation == .landscapeRight {
+        if isLandscape {
             videoOutputViewLeadingConstraint.constant = constant
             videoOutputViewTrailingConstraint.constant = -constant
         } else {
@@ -1989,6 +1993,9 @@ extension VideoPlayerViewController: MediaScrubProgressBarDelegate {
 
 extension VideoPlayerViewController: MediaMoreOptionsActionSheetDelegate {
     func mediaMoreOptionsActionSheetDidToggleInterfaceLock(state: Bool) {
+        // TODO: Modernization - This reads interface orientation to compute a rotation-lock
+        // mask; window bounds/size classes cannot express a lock target. Adopt
+        // `prefersInterfaceOrientationLocked` (iOS 26+) to lock without reading the orientation.
         let mask = getInterfaceOrientationMask(orientation: UIApplication.shared.statusBarOrientation)
 
         supportedInterfaceOrientations = supportedInterfaceOrientations == .allButUpsideDown ? mask : .allButUpsideDown

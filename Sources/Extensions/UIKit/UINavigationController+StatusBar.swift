@@ -13,7 +13,7 @@ import UIKit
 extension UINavigationController {
     func setStatusBarColor(barView: UIView, backgroundColor: UIColor) {
         if #available(iOS 13.0, *) {
-            let isLandscape = UIDevice.current.orientation.isLandscape
+            let isLandscape = view.bounds.width > view.bounds.height
             if !isLandscape {
                 barView.frame = view.window?.windowScene?.statusBarManager?.statusBarFrame ?? .zero
             } else {

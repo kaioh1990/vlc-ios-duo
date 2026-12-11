@@ -15,10 +15,10 @@
 
 extension VideoPlayerViewController: VideoPlayerControlsDelegate {
     func videoPlayerControlsDelegateDidTapSubtitle(_ videoPlayerControls: VideoPlayerControls) {
-        let orientation = getInterfaceOrientationMask(orientation: UIApplication.shared.statusBarOrientation)
+        let isLandscape = view.bounds.width > view.bounds.height
 
-        titleSelectionView.mainStackView.axis = orientation == .landscape ? .horizontal : .vertical
-        titleSelectionView.mainStackView.distribution = orientation == .landscape ? .fillEqually : .fill
+        titleSelectionView.mainStackView.axis = isLandscape ? .horizontal : .vertical
+        titleSelectionView.mainStackView.distribution = isLandscape ? .fillEqually : .fill
 
         titleSelectionView.updateHeightConstraints()
         titleSelectionView.reload()
@@ -63,6 +63,9 @@ extension VideoPlayerViewController: VideoPlayerControlsDelegate {
     }
 
     func videoPlayerControlsDelegateDidTapRotationLock(_ videoPlayerControls: VideoPlayerControls) {
+        // TODO: Modernization - This reads interface orientation to compute a rotation-lock
+        // mask; window bounds/size classes cannot express a lock target. Adopt
+        // `prefersInterfaceOrientationLocked` (iOS 26+) to lock without reading the orientation.
         let mask = getInterfaceOrientationMask(orientation: UIApplication.shared.statusBarOrientation)
 
         if supportedInterfaceOrientations == .allButUpsideDown {

@@ -26,6 +26,8 @@ class AboutController: UIViewController, MFMailComposeViewControllerDelegate, UI
         return PresentationTheme.current.colors.statusBarStyle
     }
 
+    // TODO: Modernization - This autorotation gate reads the deprecated `statusBarOrientation`.
+    // Consider adopting `prefersInterfaceOrientationLocked` (iOS 26+) for orientation locking.
     override var shouldAutorotate: Bool {
         let toInterfaceOrientation = UIApplication.shared.statusBarOrientation
         let currentUserInterfaceIdiom = UIDevice.current.userInterfaceIdiom

@@ -266,6 +266,8 @@ static const NSTimeInterval kVLCLocalNetworkReloadDebounceInterval = 0.1;
     _localNetworkTableView.contentInset = UIEdgeInsetsMake(0, 0, 0, 0);
 }
 
+// TODO: Modernization - This autorotation gate reads the deprecated `statusBarOrientation`.
+// Consider adopting `prefersInterfaceOrientationLocked` (iOS 26+) for orientation locking.
 - (BOOL)shouldAutorotate
 {
     UIInterfaceOrientation toInterfaceOrientation = [[UIApplication sharedApplication] statusBarOrientation];

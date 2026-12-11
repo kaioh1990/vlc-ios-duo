@@ -111,6 +111,8 @@
 
 #pragma mark - UI interaction
 
+// TODO: Modernization - This autorotation gate reads the deprecated `statusBarOrientation`.
+// Consider adopting `prefersInterfaceOrientationLocked` (iOS 26+) for orientation locking.
 - (BOOL)shouldAutorotate
 {
     UIInterfaceOrientation toInterfaceOrientation = [[UIApplication sharedApplication] statusBarOrientation];
