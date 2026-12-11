@@ -155,7 +155,15 @@ class MediaLibraryService: NSObject {
     @objc var isExcludingFromBackup: Bool = false
     @objc var isHidingLibrary: Bool = false
 
-    override init() {
+    @available(*, deprecated, message: "use init(bounds:traitCollection:) instead")
+    override convenience init() {
+        // TODO: Modernization - The main-screen bounds lookup below is a temporary bridge.
+        // VLCAppCoordinator should pass the window's bounds and traitCollection when creating
+        // MediaLibraryService so the thumbnail size tracks the active window instead of the main screen.
+        self.init(bounds: UIScreen.main.bounds, traitCollection: .current)
+    }
+
+    init(bounds: CGRect, traitCollection: UITraitCollection) {
         super.init()
         setupMediaLibrary()
         medialib.delegate = self
@@ -165,9 +173,8 @@ class MediaLibraryService: NSObject {
         NotificationCenter.default.addObserver(self, selector: #selector(handleWillEnterForegroundNotification),
                                                name: UIApplication.willEnterForegroundNotification, object: nil)
 
-        let screen = UIScreen.main
-        let cellSizeWidth = MovieCollectionViewCell.cellSizeForWidth(screen.bounds.width).width
-        let scaledCellWidth = cellSizeWidth * screen.scale
+        let cellSizeWidth = MovieCollectionViewCell.cellSizeForWidth(bounds.width).width
+        let scaledCellWidth = cellSizeWidth * traitCollection.displayScale
         desiredThumbnailWidth = UInt(scaledCellWidth)
         desiredThumbnailHeight = UInt(scaledCellWidth / 1.6)
     }

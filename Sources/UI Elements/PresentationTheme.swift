@@ -149,7 +149,12 @@ enum PresentationThemeType: Int {
             PresentationThemeType(rawValue: themeSettings))
     }
 
+    @available(*, deprecated, message: "use respectiveTheme(for:excludingBlackTheme:traitCollection:) instead")
     static func respectiveTheme(for theme: PresentationThemeType?, excludingBlackTheme: Bool = false) -> PresentationTheme {
+        return respectiveTheme(for: theme, excludingBlackTheme: excludingBlackTheme, traitCollection: .current)
+    }
+
+    static func respectiveTheme(for theme: PresentationThemeType?, excludingBlackTheme: Bool = false, traitCollection: UITraitCollection) -> PresentationTheme {
         guard let theme = theme else {
             return PresentationTheme.brightTheme
         }
@@ -167,7 +172,7 @@ enum PresentationThemeType: Int {
             presentationTheme = darkTheme
         } else if theme == .auto {
             if #available(iOS 13.0, *) {
-                let isSystemDarkTheme = UIScreen.main.traitCollection.userInterfaceStyle == .dark
+                let isSystemDarkTheme = traitCollection.userInterfaceStyle == .dark
                 presentationTheme = isSystemDarkTheme ? darkTheme : PresentationTheme.brightTheme
             }
         }

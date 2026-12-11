@@ -115,7 +115,7 @@ static const NSTimeInterval kVLCLocalNetworkReloadDebounceInterval = 0.1;
     _remoteNetworkDataSourceAndDelegate = [VLCRemoteNetworkDataSourceAndDelegate new];
     _remoteNetworkDataSourceAndDelegate.delegate = self;
 
-    CGRect screenDimensions = [UIScreen mainScreen].bounds;
+    CGRect screenDimensions = CGRectZero;
 
     _localNetworkTableView = [[UITableView alloc] initWithFrame:screenDimensions style:UITableViewStylePlain];
     _localNetworkTableView.translatesAutoresizingMaskIntoConstraints = NO;

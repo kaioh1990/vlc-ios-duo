@@ -247,6 +247,9 @@ NSString *const VLCPlaybackServicePlaybackDidMoveOnToNextItem = @"VLCPlaybackSer
     /* video decoding permanently fails if we don't provide a UIView to draw into on init
      * hence we provide one which is not attached to any view controller for off-screen drawing
      * and disable video decoding once playback started */
+    // TODO: Modernization - The main-screen bounds below is a placeholder frame for an off-screen
+    // drawable with no window available in startPlayback. Thread the video output view's bounds
+    // (or a UIWindow) into startPlayback and use it here instead of the main screen.
     _actualVideoOutputView = [[UIView alloc] initWithFrame:[UIScreen mainScreen].bounds];
     _actualVideoOutputView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _actualVideoOutputView.autoresizesSubviews = YES;
@@ -1136,6 +1139,9 @@ NSString *const VLCPlaybackServicePlaybackDidMoveOnToNextItem = @"VLCPlaybackSer
 
 - (UIScreen *)currentScreen
 {
+    // TODO: Modernization - The main-screen fallback below assumes video plays on the main
+    // screen. Use the video output view's window.windowScene.screen (or thread a UIWindow into
+    // switchToFillToScreen) so fill-to-screen tracks the window's actual display.
     return [[UIDevice currentDevice] VLCHasExternalDisplay] ? [UIScreen screens][1] : [UIScreen mainScreen];
 }
 

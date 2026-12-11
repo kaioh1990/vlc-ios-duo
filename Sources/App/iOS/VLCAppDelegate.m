@@ -147,6 +147,10 @@
         APLog(@"Using Scene flow");
     } else {
         APLog(@"Using Traditional flow");
+        // TODO: Modernization - This pre-iOS 13 branch has no UIWindowScene to size the window
+        // from, so the window is created with the deprecated main screen bounds. Since the app
+        // requires iOS 15+, this branch is unreachable; move the window creation to the scene
+        // delegate (UIWindow(windowScene:)) and remove this branch.
         self.window = [[UIWindow alloc] initWithFrame:[[UIScreen mainScreen] bounds]];
         self.window.rootViewController = [VLCBottomTabBarController new];
         [self.window makeKeyAndVisible];

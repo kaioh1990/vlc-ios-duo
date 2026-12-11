@@ -23,6 +23,7 @@ NSString *VLCNetworkListCellIdentifier = @"VLCNetworkListCellIdentifier";
     NSMutableArray *_searchData;
     UITapGestureRecognizer *_tapTwiceGestureRecognizer;
     UIActivityIndicatorView *_activityIndicator;
+    UIView *_topView;
 }
 
 @end
@@ -31,13 +32,13 @@ NSString *VLCNetworkListCellIdentifier = @"VLCNetworkListCellIdentifier";
 
 - (void)loadView
 {
-    _tableView = [[UITableView alloc] initWithFrame:[UIScreen mainScreen].bounds style:UITableViewStylePlain];
+    _tableView = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
     _tableView.backgroundColor = PresentationTheme.current.colors.background;
     CGRect frame = _tableView.bounds;
     frame.origin.y = -frame.size.height;
-    UIView *topView = [[UIView alloc] initWithFrame:frame];
-    topView.backgroundColor = PresentationTheme.current.colors.background;
-    [_tableView addSubview:topView];
+    _topView = [[UIView alloc] initWithFrame:frame];
+    _topView.backgroundColor = PresentationTheme.current.colors.background;
+    [_tableView addSubview:_topView];
     _tableView.delegate = self;
     _tableView.dataSource = self;
     _tableView.opaque = YES;
@@ -53,6 +54,16 @@ NSString *VLCNetworkListCellIdentifier = @"VLCNetworkListCellIdentifier";
     _activityIndicator.hidesWhenStopped = YES;
     [_activityIndicator startAnimating];
     [self.view addSubview:_activityIndicator];
+}
+
+- (void)viewDidLayoutSubviews
+{
+    [super viewDidLayoutSubviews];
+    // The table starts with a zero frame, so size the overscroll background
+    // and center the spinner once the real (resizable) bounds are known.
+    CGSize size = _tableView.bounds.size;
+    _topView.frame = CGRectMake(0., -size.height, size.width, size.height);
+    _activityIndicator.center = CGPointMake(size.width / 2., size.height / 2.);
 }
 
 - (void)viewDidLoad

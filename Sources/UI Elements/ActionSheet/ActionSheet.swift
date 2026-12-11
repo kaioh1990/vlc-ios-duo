@@ -59,7 +59,7 @@ class ActionSheet: UIViewController {
     }()
 
     @objc lazy var collectionView: UICollectionView = {
-        let collectionView = UICollectionView(frame: UIScreen.main.bounds,
+        let collectionView = UICollectionView(frame: .zero,
                                               collectionViewLayout: collectionViewLayout)
         collectionView.delegate = self
         collectionView.dataSource = self
@@ -77,7 +77,7 @@ class ActionSheet: UIViewController {
     }()
 
     lazy var collectionWrapperView: UIView = {
-        let collectionWrapperView: UIView = UIView(frame: UIScreen.main.bounds)
+        let collectionWrapperView: UIView = UIView(frame: .zero)
         collectionWrapperView.backgroundColor = PresentationTheme.current.colors.background
         return collectionWrapperView
     }()
@@ -211,7 +211,7 @@ class ActionSheet: UIViewController {
         mainStackView.addArrangedSubview(headerView)
         mainStackView.addArrangedSubview(collectionWrapperView)
 
-        backgroundView.frame = UIScreen.main.bounds
+        backgroundView.frame = view.bounds
 
         backgroundView.accessibilityLabel = NSLocalizedString("ACTIONSHEET_BACKGROUND_LABEL",
                                                               comment: "")
