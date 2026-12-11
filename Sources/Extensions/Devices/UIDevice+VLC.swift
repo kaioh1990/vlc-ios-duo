@@ -19,11 +19,21 @@
         }
 
         if #available(iOS 13.0, tvOS 13.0, *) {
+            // A device can report several built-in screens (the iPhone Duo's inner and outer
+            // panels), so a screen count above one does not mean a TV is attached. Only an
+            // external-display scene does.
+            var hasExternalDisplayScene = false
             for scene in UIApplication.shared.connectedScenes {
-                if scene.session.role.rawValue == "CPTemplateApplicationSceneSessionRoleApplication" {
+                let role = scene.session.role.rawValue
+                if role == "CPTemplateApplicationSceneSessionRoleApplication" {
                     return false
                 }
+                if role == "UIWindowSceneSessionRoleExternalDisplayNonInteractive"
+                    || role == "UIWindowSceneSessionRoleExternalDisplay" {
+                    hasExternalDisplayScene = true
+                }
             }
+            return hasExternalDisplayScene
         }
         return true
     }
