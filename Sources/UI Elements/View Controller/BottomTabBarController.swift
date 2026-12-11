@@ -55,7 +55,9 @@ class BottomTabBarController: UITabBarController {
         super.viewDidLoad()
 
         if #available(iOS 18.0, *) {
-            mode = .tabSidebar
+            // iOS decides where the tab bar goes (bottom bar, or the floating side bar on a
+            // wide screen such as the unfolded iPhone Duo); VLC's legacy bar styling is
+            // skipped on iOS 18+ so the system bar can draw its items (see TabBarCoordinator).
             return
         }
 

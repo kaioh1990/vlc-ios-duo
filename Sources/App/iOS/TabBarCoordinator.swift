@@ -117,20 +117,31 @@ class TabBarCoordinator: NSObject {
 
         //Setting this in appearanceManager doesn't update tabbar and UINavigationbar of the settingsViewController on change hence we do it here
         tabBar.isTranslucent = true
-        tabBar.backgroundColor = colors.tabBarColor
-        tabBar.barTintColor = colors.tabBarColor
-        tabBar.itemPositioning = .fill
+        tabBar.tintColor = colors.orangeUI
+        if #available(iOS 18.0, *) {
+            // The iOS 26+ floating tab bar takes its selection colour from the controller's view.
+            tabBarController.view.tintColor = colors.orangeUI
+        }
+        if #unavailable(iOS 18.0) {
+            // Legacy bar styling: on iOS 18+ it stops the system tab bar from drawing its
+            // items when it is placed as the floating side bar (iPhone Duo, landscape).
+            tabBar.backgroundColor = colors.tabBarColor
+            tabBar.barTintColor = colors.tabBarColor
+            tabBar.itemPositioning = .fill
+        }
 
         bottomBar.isTranslucent = false
         bottomBar.backgroundColor = colors.tabBarColor
         bottomBar.barTintColor = colors.tabBarColor
         bottomBar.itemPositioning = .fill
 
-        tabBarLayer.shadowOffset = CGSize(width: 0, height: 0)
-        tabBarLayer.shadowRadius = 1.0
-        tabBarLayer.shadowColor = colors.cellDetailTextColor.cgColor
-        tabBarLayer.shadowOpacity = 0.6
-        tabBarLayer.shadowPath = UIBezierPath(rect: tabBar.bounds).cgPath
+        if #unavailable(iOS 18.0) {
+            tabBarLayer.shadowOffset = CGSize(width: 0, height: 0)
+            tabBarLayer.shadowRadius = 1.0
+            tabBarLayer.shadowColor = colors.cellDetailTextColor.cgColor
+            tabBarLayer.shadowOpacity = 0.6
+            tabBarLayer.shadowPath = UIBezierPath(rect: tabBar.bounds).cgPath
+        }
 
         bottomBarLayer.shadowOffset = CGSize(width: 0, height: 0)
         bottomBarLayer.shadowRadius = 1.0
