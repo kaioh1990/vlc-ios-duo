@@ -152,6 +152,11 @@ class AudioPlayerView: UIView, UIGestureRecognizerDelegate {
 
     private var thumbnailImageViewWidthConstant: CGFloat = 270.0
 
+    // TODO: Modernization - This screen-width check is evaluated from init (via
+    // progressionViewBottomConstraint) before the view has bounds, so it can't read self.bounds
+    // yet. Make it a computed property on self.bounds.width (or the window's bounds) and recompute
+    // progressionViewBottomConstraint in layoutSubviews/updateConstraints(for:) so the 40/60 spacing
+    // follows the resizable window.
     private lazy var progressionViewBottomConstant: CGFloat = {
         let isSmallerScreen: Bool = UIScreen.main.bounds.width <= DeviceDimensions.iPhone4sPortrait.rawValue
         return isSmallerScreen ? 40 : 60
@@ -535,6 +540,10 @@ class AudioPlayerView: UIView, UIGestureRecognizerDelegate {
         secondaryControlStackView.isHidden = !displaySecondaryStackView
     }
 
+    // TODO: Modernization - This screen-width check runs in setup (init), before the view has
+    // bounds, and its result is baked into the leading/trailing padding constraints. Store those
+    // padding constraints and recompute the padding from self.bounds.width in layoutSubviews so it
+    // follows the resizable window.
     private func setupProgressionView() {
         let isSmallerScreen: Bool = UIScreen.main.bounds.width <= DeviceDimensions.iPhone4sPortrait.rawValue
         let padding: CGFloat = isSmallerScreen ? 10.0 : 25.0
@@ -551,6 +560,10 @@ class AudioPlayerView: UIView, UIGestureRecognizerDelegate {
         ])
     }
 
+    // TODO: Modernization - displayCornerRadius has no traitCollection equivalent and the view has
+    // no window yet in init, so the screen can't be read from self.window here. Move this to
+    // didMoveToWindow()/layoutSubviews() and use self.window?.windowScene?.screen.displayCornerRadius,
+    // re-applying when the window changes.
     private func applyCornerRadius() {
         let cornerRadius = UIScreen.main.displayCornerRadius
         overlayView.layer.cornerRadius = cornerRadius

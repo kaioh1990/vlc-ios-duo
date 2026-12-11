@@ -102,7 +102,7 @@ class TitleSelectionView: UIView {
 
     private lazy var backgroundView: UIView = {
         let backgroundView = UIView()
-        backgroundView.frame = UIScreen.main.bounds
+        backgroundView.frame = .zero
         backgroundView.isAccessibilityElement = true
         backgroundView.accessibilityLabel = NSLocalizedString("TITLESELECTION_BACKGROUND_LABEL",
                                                               comment: "")
@@ -177,6 +177,11 @@ class TitleSelectionView: UIView {
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        backgroundView.frame = bounds
     }
 
     func reload() {

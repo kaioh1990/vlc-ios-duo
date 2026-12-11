@@ -172,9 +172,13 @@ class PlayerViewController: UIViewController {
     }()
 
     private lazy var brightnessControl: SliderGestureControl = {
-        return SliderGestureControl { value in
-            UIScreen.main.brightness = CGFloat(value)
+        return SliderGestureControl { [weak self] value in
+            self?.view.window?.windowScene?.screen.brightness = CGFloat(value)
         } deviceGetter: {
+            // TODO: Modernization - Brightness has no traitCollection equivalent and this getter
+            // runs before the view has a window (when SliderGestureControl is first created), so
+            // view.window?.windowScene?.screen.brightness is nil here. Read the brightness from the
+            // window's screen once the view is in a window, or pass the screen into this getter.
             return Float(UIScreen.main.brightness)
         }
     }()
@@ -190,7 +194,7 @@ class PlayerViewController: UIViewController {
     private lazy var volumeBackgroundGradientLayer: CAGradientLayer = {
         let volumeBackGroundGradientLayer = CAGradientLayer()
 
-        volumeBackGroundGradientLayer.frame = UIScreen.main.bounds
+        volumeBackGroundGradientLayer.frame = .zero
         volumeBackGroundGradientLayer.colors = [UIColor.clear.cgColor,
                                                 UIColor.clear.cgColor,
                                                 UIColor.clear.cgColor,
@@ -204,7 +208,7 @@ class PlayerViewController: UIViewController {
     private lazy var brightnessBackgroundGradientLayer: CAGradientLayer = {
         let brightnessGroundGradientLayer = CAGradientLayer()
 
-        brightnessGroundGradientLayer.frame = UIScreen.main.bounds
+        brightnessGroundGradientLayer.frame = .zero
         brightnessGroundGradientLayer.colors = [UIColor.clear.cgColor,
                                                 UIColor.clear.cgColor,
                                                 UIColor.clear.cgColor,
@@ -217,7 +221,7 @@ class PlayerViewController: UIViewController {
 
     lazy var sideBackgroundGradientView: UIView = {
         let backgroundGradientView = UIView()
-        backgroundGradientView.frame = UIScreen.main.bounds
+        backgroundGradientView.frame = .zero
         backgroundGradientView.autoresizingMask = [.flexibleHeight, .flexibleWidth]
 
         backgroundGradientView.layer.addSublayer(brightnessBackgroundGradientLayer)
@@ -291,8 +295,9 @@ class PlayerViewController: UIViewController {
     // MARK: Constants
     private let ZOOM_SENSITIVITY: CGFloat = 5
 
-    private let screenPixelSize = CGSize(width: UIScreen.main.bounds.width,
-                                         height: UIScreen.main.bounds.height)
+    private var screenPixelSize: CGSize {
+        return view.bounds.size
+    }
     
     // MARK: - Gestures
 

@@ -77,9 +77,13 @@ class VideoPlayerViewController: UIViewController {
     }
 
     private lazy var brightnessControl: SliderGestureControl = {
-        return SliderGestureControl { value in
-            UIScreen.main.brightness = CGFloat(value)
+        return SliderGestureControl { [weak self] value in
+            self?.view.window?.windowScene?.screen.brightness = CGFloat(value)
         } deviceGetter: {
+            // TODO: Modernization - Brightness has no traitCollection equivalent and this getter
+            // runs before the view has a window (when SliderGestureControl is first created), so
+            // view.window?.windowScene?.screen.brightness is nil here. Read the brightness from the
+            // window's screen once the view is in a window, or pass the screen into this getter.
             return Float(UIScreen.main.brightness)
         }
     }()
@@ -104,8 +108,9 @@ class VideoPlayerViewController: UIViewController {
 
     private let ZOOM_SENSITIVITY: CGFloat = 5
 
-    private let screenPixelSize = CGSize(width: UIScreen.main.bounds.width,
-                                         height: UIScreen.main.bounds.height)
+    private var screenPixelSize: CGSize {
+        return view.bounds.size
+    }
 
     // MARK: - Private
     private var systemBrightness: Double?
@@ -316,7 +321,7 @@ class VideoPlayerViewController: UIViewController {
     private lazy var volumeBackgroundGradientLayer: CAGradientLayer = {
         let volumeBackGroundGradientLayer = CAGradientLayer()
 
-        volumeBackGroundGradientLayer.frame = UIScreen.main.bounds
+        volumeBackGroundGradientLayer.frame = .zero
         volumeBackGroundGradientLayer.colors = [UIColor.clear.cgColor,
                                                 UIColor.clear.cgColor,
                                                 UIColor.clear.cgColor,
@@ -330,7 +335,7 @@ class VideoPlayerViewController: UIViewController {
     private lazy var brightnessBackgroundGradientLayer: CAGradientLayer = {
         let brightnessGroundGradientLayer = CAGradientLayer()
 
-        brightnessGroundGradientLayer.frame = UIScreen.main.bounds
+        brightnessGroundGradientLayer.frame = .zero
         brightnessGroundGradientLayer.colors = [UIColor.clear.cgColor,
                                                 UIColor.clear.cgColor,
                                                 UIColor.clear.cgColor,
@@ -368,7 +373,7 @@ class VideoPlayerViewController: UIViewController {
 
     private lazy var sideBackgroundGradientView: UIView = {
         let backgroundGradientView = UIView()
-        backgroundGradientView.frame = UIScreen.main.bounds
+        backgroundGradientView.frame = .zero
         backgroundGradientView.autoresizingMask = [.flexibleHeight, .flexibleWidth]
 
         backgroundGradientView.layer.addSublayer(brightnessBackgroundGradientLayer)
@@ -379,7 +384,7 @@ class VideoPlayerViewController: UIViewController {
     private lazy var topBottomBackgroundGradientLayer: CAGradientLayer = {
         let topBottomBackgroundGradientLayer = CAGradientLayer()
 
-        topBottomBackgroundGradientLayer.frame = UIScreen.main.bounds
+        topBottomBackgroundGradientLayer.frame = .zero
         topBottomBackgroundGradientLayer.colors = [UIColor.black.cgColor,
                                                    UIColor.clear.cgColor,
                                                    UIColor.clear.cgColor,
@@ -390,7 +395,7 @@ class VideoPlayerViewController: UIViewController {
 
     private lazy var backgroundGradientView: UIView = {
         let backgroundGradientView = UIView()
-        backgroundGradientView.frame = UIScreen.main.bounds
+        backgroundGradientView.frame = .zero
         backgroundGradientView.autoresizingMask = [.flexibleHeight, .flexibleWidth]
         backgroundGradientView.layer.addSublayer(topBottomBackgroundGradientLayer)
         return backgroundGradientView
@@ -398,6 +403,10 @@ class VideoPlayerViewController: UIViewController {
 
     private var artWorkImageView: UIImageView = {
         let artWorkImageView = UIImageView()
+        // TODO: Modernization - This 60% width is computed at init, before the view has bounds, so
+        // the deprecated main-screen width can't be replaced with the video output view's bounds yet.
+        // Size the artwork from videoOutputView.bounds.width (or view.bounds.width) in
+        // viewDidLayoutSubviews and re-apply when the window is resized.
         artWorkImageView.frame.size.width = UIScreen.main.bounds.width * 0.6
         artWorkImageView.frame.size.height = UIScreen.main.bounds.width * 0.6
         artWorkImageView.autoresizingMask = [.flexibleBottomMargin, .flexibleTopMargin, .flexibleLeftMargin, .flexibleRightMargin]
@@ -568,6 +577,9 @@ class VideoPlayerViewController: UIViewController {
         self.playerController = playerController
         super.init(nibName: nil, bundle: nil)
         self.playerController.delegate = self
+        // TODO: Modernization - Brightness has no traitCollection equivalent and the view has no
+        // window yet in init, so it can't be read from view.window?.windowScene?.screen.brightness.
+        // Capture the baseline brightness once the view is in a window (e.g., viewDidAppear).
         systemBrightness = UIScreen.main.brightness
         NotificationCenter.default.addObserver(self, selector: #selector(systemBrightnessChanged), name: UIApplication.didBecomeActiveNotification, object: nil)
         self.mediaNavigationBar.addGestureRecognizer(minimizeGestureRecognizer)
@@ -669,7 +681,7 @@ class VideoPlayerViewController: UIViewController {
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: kVLCPlayerShouldRememberBrightness) {
             if let brightness = defaults.value(forKey: KVLCPlayerBrightness) as? CGFloat {
-                UIScreen.main.brightness = brightness
+                view.window?.windowScene?.screen.brightness = brightness
             }
         }
         
@@ -695,9 +707,11 @@ class VideoPlayerViewController: UIViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        topBottomBackgroundGradientLayer.frame = UIScreen.main.bounds
-        brightnessBackgroundGradientLayer.frame = UIScreen.main.bounds
-        volumeBackgroundGradientLayer.frame = UIScreen.main.bounds
+        backgroundGradientView.frame = view.bounds
+        sideBackgroundGradientView.frame = view.bounds
+        topBottomBackgroundGradientLayer.frame = view.bounds
+        brightnessBackgroundGradientLayer.frame = view.bounds
+        volumeBackgroundGradientLayer.frame = view.bounds
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -728,8 +742,14 @@ class VideoPlayerViewController: UIViewController {
         deviceMotion.stopDeviceMotion()
         let defaults = UserDefaults.standard
         if defaults.bool(forKey: kVLCPlayerShouldRememberBrightness) {
+            // TODO: Modernization - Brightness has no traitCollection equivalent and view.window
+            // may already be nil in viewDidDisappear, so the screen can't be read reliably from
+            // view.window here. Capture the screen in viewWillDisappear (while the window is still
+            // available) and read/write view.window?.windowScene?.screen.brightness there.
             let currentBrightness = UIScreen.main.brightness
             defaults.set(currentBrightness, forKey: KVLCPlayerBrightness)
+            // TODO: Modernization - Same as above: restore the saved brightness through the screen
+            // captured in viewWillDisappear, since the window may be gone here.
             UIScreen.main.brightness = systemBrightness!
         }
     }
@@ -745,6 +765,10 @@ class VideoPlayerViewController: UIViewController {
     }
 
     @objc func systemBrightnessChanged() {
+        // TODO: Modernization - Brightness has no traitCollection equivalent and the window may not
+        // be available when the app becomes active. Read view.window?.windowScene?.screen.brightness
+        // and only update systemBrightness when a screen is present (it is force-unwrapped in
+        // viewDidDisappear), or track the window's screen across moves.
         systemBrightness = UIScreen.main.brightness
     }
 

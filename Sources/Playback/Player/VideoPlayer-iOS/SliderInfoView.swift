@@ -106,6 +106,10 @@ class BrightnessControlView: SliderInfoView {
         levelSlider.accessibilityHint = NSLocalizedString("BRIGHTNESS_HINT", comment: "")
         levelSlider.accessibilityTraits = .adjustable
 
+        // TODO: Modernization - Brightness has no traitCollection equivalent and this view has no
+        // window yet in init, so it can't read self.window?.windowScene?.screen.brightness here.
+        // Move this initial icon update to didMoveToWindow() (or defer until the caller sets the
+        // level) and read the window's screen there.
         updateIcon(level: Float(UIScreen.main.brightness))
     }
 
@@ -114,7 +118,7 @@ class BrightnessControlView: SliderInfoView {
     }
 
     @objc func onLuminosityChange() {
-        UIScreen.main.brightness = CGFloat(levelSlider.value)
+        self.window?.windowScene?.screen.brightness = CGFloat(levelSlider.value)
         updateIcon(level: levelSlider.value)
     }
 
