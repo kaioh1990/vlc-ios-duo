@@ -33,10 +33,10 @@ class VLCFavoriteListViewController: UIViewController {
         return PresentationTheme.current.colors.statusBarStyle
     }
 
-    var tableView: UITableView = {
+    lazy var tableView: UITableView = {
         let tableView = UITableView()
         tableView.translatesAutoresizingMaskIntoConstraints = false
-        tableView.rowHeight = VLCNetworkListCell.heightOfCell()
+        tableView.rowHeight = VLCNetworkListCell.heightOfCell(for: traitCollection)
         return tableView
     }()
 

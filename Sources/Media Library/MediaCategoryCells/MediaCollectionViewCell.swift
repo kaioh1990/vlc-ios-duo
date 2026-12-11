@@ -53,7 +53,7 @@ class MediaCollectionViewCell: BaseCollectionViewCell, UIScrollViewDelegate {
     private var hasXGoneNegative: Bool = false
 
     private let playbackService: PlaybackService = PlaybackService.sharedInstance()
-    private let isIpad = UIDevice.current.userInterfaceIdiom == UIUserInterfaceIdiom.pad
+    private var isIpad: Bool { traitCollection.horizontalSizeClass == .regular }
 
     var ignoreThemeDidChange: Bool = false
     var isEditing: Bool = false
@@ -151,6 +151,13 @@ class MediaCollectionViewCell: BaseCollectionViewCell, UIScrollViewDelegate {
 
         themeDidChange()
         dynamicFontSizeChange()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        let defaultConstant: CGFloat = getDefaultConstant()
+        thumbnailWidth.constant = defaultConstant
+        deleteButtonHeight.constant = defaultConstant
     }
 
     // MARK: - Public methods

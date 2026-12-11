@@ -46,7 +46,7 @@
 @property (nonatomic, readonly) CGFloat interItemPadding;
 
 + (VLCNetworkListCell *)cellWithReuseIdentifier:(NSString *)ident;
-+ (CGFloat)heightOfCell;
++ (CGFloat)heightOfCellForTraitCollection:(UITraitCollection *)traitCollection;
 
 - (IBAction)triggerDownload:(id)sender;
 - (IBAction)triggerFavorite:(id)sender;

@@ -148,7 +148,7 @@
     [sharedMenuController update];
     [self updateForTheme];
 
-    self.historyTableView.rowHeight = [VLCStreamingHistoryCell heightOfCell];
+    self.historyTableView.rowHeight = [VLCStreamingHistoryCell heightOfCellForTraitCollection:self.traitCollection];
 
     self.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc]
                                               initWithTitle:NSLocalizedString(@"BUTTON_EDIT", nil)

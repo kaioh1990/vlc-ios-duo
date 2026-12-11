@@ -51,6 +51,11 @@ class VideoPlayerViewController: UIViewController {
         private var deviceSetter: (Float) -> Void
         private let deviceGetter: () -> Float
         var value: Float = 0.5
+        // TODO: Modernization - Brightness/volume gesture sensitivity is tuned to display size,
+        // not idiom. This value-type struct is created in a lazy var before the view has a
+        // window, so reading traitCollection.horizontalSizeClass here would report .unspecified
+        // and fall back to the phone sensitivity. Compute the speed from
+        // self.traitCollection.horizontalSizeClass at the pan-gesture point of use instead.
         let speed: Float = UIDevice.current.userInterfaceIdiom == UIUserInterfaceIdiom.pad ? 1.0 / 70000 : 1.0 / 20000
         init(deviceSetter: @escaping (Float) -> Void, deviceGetter: @escaping () -> Float) {
             self.deviceGetter = deviceGetter
@@ -162,7 +167,7 @@ class VideoPlayerViewController: UIViewController {
     private var idleTimer: Timer?
 
     override var prefersStatusBarHidden: Bool {
-        if UIDevice.current.userInterfaceIdiom == UIUserInterfaceIdiom.pad && !playerController.isControlsHidden {
+        if traitCollection.horizontalSizeClass == .regular && !playerController.isControlsHidden {
             return false
         }
         if view.bounds.height > view.bounds.width && !playerController.isControlsHidden {
@@ -230,7 +235,7 @@ class VideoPlayerViewController: UIViewController {
         videoPlayerControls.setupAccessibility()
         videoPlayerControls.setupLongPressGestureRecognizer()
         videoPlayerControls.delegate = self
-        let isIPad = UIDevice.current.userInterfaceIdiom == UIUserInterfaceIdiom.pad
+        let isIPad = traitCollection.userInterfaceIdiom == .pad
         if isIPad {
             videoPlayerControls.rotationLockButton.isHidden = true
         } else {
@@ -597,7 +602,7 @@ class VideoPlayerViewController: UIViewController {
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
 
-        if UIDevice.current.userInterfaceIdiom != .phone {
+        if traitCollection.userInterfaceIdiom != .phone {
             return
         }
 
@@ -797,7 +802,7 @@ private extension VideoPlayerViewController {
     @available(iOS 11.0, *)
     private func adaptVideoOutputToNotch() {
         // Ignore the constraint updates for iPads and notchless devices.
-        let interfaceIdiom = UIDevice.current.userInterfaceIdiom
+        let interfaceIdiom = traitCollection.userInterfaceIdiom
         if interfaceIdiom != .phone
             || (interfaceIdiom == .phone && view.safeAreaInsets.bottom == 0) {
             return

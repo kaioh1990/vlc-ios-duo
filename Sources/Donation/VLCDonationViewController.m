@@ -179,7 +179,7 @@ typedef void (^CompletionHandler)(PKPaymentAuthorizationStatus);
 
 
     // not needed on iPad as this VC is not a fullscreen modal
-    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPhone) {
+    if (self.traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassCompact) {
         UIBarButtonItem *dismissButton = [[UIBarButtonItem alloc] initWithTitle:NSLocalizedString(@"BUTTON_BACK", nil)
                                                                           style:UIBarButtonItemStylePlain
                                                                          target:self

@@ -205,6 +205,10 @@ private enum RendererActionSheetContent: Int, CaseIterable {
     }
 
     private func setupRotateButtonIfNeeded() {
+        // TODO: Modernization - This runs in init(frame:) before the view has a window, when
+        // traitCollection.userInterfaceIdiom is still .unspecified and would wrongly add the
+        // rotate button on iPad. Defer this setup to didMoveToWindow/traitCollectionDidChange
+        // and gate it on traitCollection.userInterfaceIdiom == .pad instead of UIDevice.current.
         if #available(iOS 16.0, *), UIDevice.current.userInterfaceIdiom == .pad {
             return
         }

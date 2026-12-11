@@ -223,7 +223,7 @@
 
     [self.tableView deselectRowAtIndexPath:self.tableView.indexPathForSelectedRow animated:YES];
 
-    if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad) {
+    if (self.traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassRegular) {
         [self dismissViewControllerAnimated:YES completion:^{
             [self.delegate loginWithLoginViewController:self loginInfo:dataSource.loginInformation];
         }];

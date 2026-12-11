@@ -68,7 +68,7 @@
     [self dismissViewControllerAnimated:YES completion:^{
         UIViewController *donationVC = [[VLCDonationViewController alloc] initWithNibName:@"VLCDonationViewController" bundle:nil];
         UINavigationController *donationNC = [[VLCDonationNavigationController alloc] initWithRootViewController:donationVC];
-        if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+        if (self.traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassRegular) {
             donationNC.modalPresentationStyle = UIModalPresentationPopover;
             donationNC.popoverPresentationController.sourceView = [[[VLCAppCoordinator sharedInstance] tabBarController] tabBar];
         } else {

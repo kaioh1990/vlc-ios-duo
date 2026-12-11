@@ -123,9 +123,9 @@ static const NSTimeInterval kVLCLocalNetworkReloadDebounceInterval = 0.1;
     _localNetworkTableView.dataSource = self;
     _localNetworkTableView.indicatorStyle = UIScrollViewIndicatorStyleWhite;
     _localNetworkTableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-    _localNetworkTableView.rowHeight = [VLCNetworkListCell heightOfCell];
+    _localNetworkTableView.rowHeight = [VLCNetworkListCell heightOfCellForTraitCollection:self.traitCollection];
     _localNetworkTableView.separatorStyle = UITableViewCellSeparatorStyleNone;
-    _localNetworkTableView.estimatedRowHeight = [VLCNetworkListCell heightOfCell];
+    _localNetworkTableView.estimatedRowHeight = [VLCNetworkListCell heightOfCellForTraitCollection:self.traitCollection];
 
     [self.navigationController.navigationBar setTranslucent:NO];
 
@@ -400,7 +400,7 @@ static const NSTimeInterval kVLCLocalNetworkReloadDebounceInterval = 0.1;
 
     loginViewController.loginInformation = login;
     loginViewController.delegate = self;
-    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad) {
+    if (self.traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassRegular) {
         UINavigationController *navCon = [[UINavigationController alloc] initWithRootViewController:loginViewController];
         navCon.navigationBarHidden = NO;
         navCon.modalPresentationStyle = UIModalPresentationFormSheet;

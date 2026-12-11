@@ -27,7 +27,7 @@
 @property (weak, nonatomic) id<VLCStreamingHistoryCellMenuItemProtocol> delegate;
 
 + (VLCStreamingHistoryCell *)cellWithReuseIdentifier:(NSString *)ident;
-+ (CGFloat)heightOfCell;
++ (CGFloat)heightOfCellForTraitCollection:(UITraitCollection *)traitCollection;
 
 - (void)renameStream:(id)sender;
 - (void)editURL:(id)sender;

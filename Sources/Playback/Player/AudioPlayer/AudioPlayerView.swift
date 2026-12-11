@@ -354,7 +354,7 @@ class AudioPlayerView: UIView, UIGestureRecognizerDelegate {
     }
 
     func updateConstraints(for orientation: UIDeviceOrientation) {
-        let isPad: Bool = UIDevice.current.userInterfaceIdiom == .pad
+        let isPad: Bool = traitCollection.horizontalSizeClass == .regular
 
         if orientation.isLandscape {
             thumbnailViewTopConstraint.constant = 5

@@ -201,7 +201,7 @@
             [self.navigationController pushViewController:self.pcloudTableViewController animated:YES];
             break;
         case 5:
-            if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad)
+            if (self.traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassRegular)
                 [self.documentPickerController showDocumentMenuViewController:[(VLCCloudServiceCell *)[self.tableView cellForRowAtIndexPath:indexPath] icon]];
             else
                 [self.documentPickerController showDocumentMenuViewController:nil];

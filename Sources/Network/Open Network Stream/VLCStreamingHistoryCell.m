@@ -82,9 +82,9 @@
     [self.delegate editURLFromCell:self];
 }
 
-+ (CGFloat)heightOfCell
++ (CGFloat)heightOfCellForTraitCollection:(UITraitCollection *)traitCollection
 {
-    if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad)
+    if (traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassRegular)
         return 80.;
 
     return 68.;

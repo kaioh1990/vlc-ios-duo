@@ -42,7 +42,7 @@ NSString *VLCNetworkListCellIdentifier = @"VLCNetworkListCellIdentifier";
     _tableView.delegate = self;
     _tableView.dataSource = self;
     _tableView.opaque = YES;
-    _tableView.rowHeight = [VLCNetworkListCell heightOfCell];
+    _tableView.rowHeight = [VLCNetworkListCell heightOfCellForTraitCollection:self.traitCollection];
     _tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     _tableView.indicatorStyle = UIScrollViewIndicatorStyleWhite;
     self.view = _tableView;
@@ -115,7 +115,7 @@ NSString *VLCNetworkListCellIdentifier = @"VLCNetworkListCellIdentifier";
     [super viewDidAppear:animated];
 
     // ensure that the last row is not cut-off on iPad by the tab bar
-    if (UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPad && self.tabBarController) {
+    if (self.traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassRegular && self.tabBarController) {
         UIEdgeInsets contentInsets = UIEdgeInsetsZero;
         contentInsets.bottom += self.tabBarController.tabBar.frame.size.height;
 
@@ -197,7 +197,7 @@ NSString *VLCNetworkListCellIdentifier = @"VLCNetworkListCellIdentifier";
 
 - (void)willPresentSearchController:(UISearchController *)searchController
 {
-    if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad)
+    if (self.traitCollection.horizontalSizeClass == UIUserInterfaceSizeClassRegular)
         _tableView.rowHeight = 80.0f;
     else
         _tableView.rowHeight = 68.0f;

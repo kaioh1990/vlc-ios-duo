@@ -44,6 +44,11 @@ class PlayerViewController: UIViewController {
         private var deviceSetter: (Float) -> Void
         private let deviceGetter: () -> Float
         var value: Float = 0.5
+        // TODO: Modernization - Brightness/volume gesture sensitivity is tuned to display size,
+        // not idiom. This value-type struct is created in a lazy var before the view has a
+        // window, so reading traitCollection.horizontalSizeClass here would report .unspecified
+        // and fall back to the phone sensitivity. Compute the speed from
+        // self.traitCollection.horizontalSizeClass at the pan-gesture point of use instead.
         let speed: Float = UIDevice.current.userInterfaceIdiom == UIUserInterfaceIdiom.pad ? 1.0 / 70000 : 1.0 / 20000
         init(deviceSetter: @escaping (Float) -> Void, deviceGetter: @escaping () -> Float) {
             self.deviceGetter = deviceGetter

@@ -492,7 +492,7 @@ extension SettingsController {
             }
             let donationVC = VLCDonationViewController(nibName: "VLCDonationViewController", bundle: nil)
             let donationNC = VLCDonationNavigationController(rootViewController: donationVC)
-            if UIDevice.current.userInterfaceIdiom == .pad {
+            if traitCollection.horizontalSizeClass == .regular {
                 donationNC.modalPresentationStyle = .popover
                 donationNC.popoverPresentationController?.sourceView = tableView.cellForRow(at: indexPath)
             } else {
