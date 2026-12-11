@@ -21,6 +21,8 @@ class TabBarCoordinator: NSObject {
 
     private lazy var editToolbar = EditToolbar()
 
+    private static let tabIdentifiers = ["video", "audio", "playlists", "network", "settings"]
+
     // MARK: - Init
 
     @objc init(tabBarController: BottomTabBarController, mediaLibraryService: MediaLibraryService) {
@@ -49,24 +51,45 @@ class TabBarCoordinator: NSObject {
             SettingsController(mediaLibraryService: mediaLibraryService)
         ]
 
-        tabBarController.viewControllers = controllers.map { UINavigationController(rootViewController: $0) }
-        tabBarController.selectedIndex = UserDefaults.standard.integer(forKey: kVLCTabBarIndex)
+        let navigationControllers = controllers.map { UINavigationController(rootViewController: $0) }
+
+        if #available(iOS 18.0, *) {
+            tabBarController.tabs = controllers.enumerated().map { index, controller in
+                let navigationController = navigationControllers[index]
+                let item = controller.tabBarItem
+                return UITab(title: item?.title ?? "",
+                             image: item?.image,
+                             identifier: Self.tabIdentifiers[index],
+                             viewControllerProvider: { _ in navigationController })
+            }
+            let savedIndex = UserDefaults.standard.integer(forKey: kVLCTabBarIndex)
+            tabBarController.selectedIndex = min(max(savedIndex, 0), navigationControllers.count - 1)
+        } else {
+            tabBarController.viewControllers = navigationControllers
+            tabBarController.selectedIndex = UserDefaults.standard.integer(forKey: kVLCTabBarIndex)
+        }
     }
 
     func setupEditToolbar() {
         editToolbar.isHidden = true
         editToolbar.translatesAutoresizingMaskIntoConstraints = false
 
-        let view: UIView
-        if #available(iOS 18.0, *), UIDevice.current.userInterfaceIdiom == .pad {
-            tabBarController.bottomBar.addSubview(editToolbar)
-            tabBarController.bottomBar.bringSubviewToFront(editToolbar)
-            view = tabBarController.bottomBar
-        } else {
-            tabBarController.tabBar.addSubview(editToolbar)
-            tabBarController.tabBar.bringSubviewToFront(editToolbar)
-            view = tabBarController.tabBar
+        if #available(iOS 18.0, *) {
+            tabBarController.editToolbarView = editToolbar
+            tabBarController.view.addSubview(editToolbar)
+
+            NSLayoutConstraint.activate([
+                editToolbar.leadingAnchor.constraint(equalTo: tabBarController.view.safeAreaLayoutGuide.leadingAnchor),
+                editToolbar.trailingAnchor.constraint(equalTo: tabBarController.view.trailingAnchor),
+                editToolbar.bottomAnchor.constraint(equalTo: tabBarController.view.bottomAnchor),
+                editToolbar.topAnchor.constraint(equalTo: tabBarController.view.safeAreaLayoutGuide.bottomAnchor, constant: -56),
+            ])
+            return
         }
+
+        let view: UIView = tabBarController.tabBar
+        tabBarController.tabBar.addSubview(editToolbar)
+        tabBarController.tabBar.bringSubviewToFront(editToolbar)
 
         let layoutGuide: UILayoutGuide
         if #available(iOS 11.0, *) {
@@ -167,5 +190,11 @@ extension TabBarCoordinator: UITabBarControllerDelegate {
     func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
         let viewControllerIndex: Int = tabBarController.viewControllers?.firstIndex(of: viewController) ?? 0
         UserDefaults.standard.set(viewControllerIndex, forKey: kVLCTabBarIndex)
+    }
+
+    @available(iOS 18.0, *)
+    func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
+        let selectedIndex = Self.tabIdentifiers.firstIndex(of: selectedTab.identifier) ?? 0
+        UserDefaults.standard.set(selectedIndex, forKey: kVLCTabBarIndex)
     }
 }

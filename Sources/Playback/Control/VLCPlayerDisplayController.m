@@ -577,6 +577,20 @@ NSString *const VLCPlayerDisplayControllerHideMiniPlayer = @"VLCPlayerDisplayCon
 #endif
 }
 
+- (void)updateBottomAnchor
+{
+    UIView *miniPlaybackView = self.miniPlaybackView;
+    if (miniPlaybackView == nil || self.realBottomAnchor == nil) {
+        return;
+    }
+
+    if (self.bottomConstraint != nil) {
+        self.bottomConstraint.active = NO;
+    }
+    self.bottomConstraint = [miniPlaybackView.bottomAnchor constraintEqualToAnchor:self.realBottomAnchor];
+    self.bottomConstraint.active = YES;
+}
+
 - (void)hideMiniPlayerIfNeeded
 {
     if ([self isMiniPlayerVisible]) {

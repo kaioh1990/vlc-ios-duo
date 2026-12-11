@@ -139,11 +139,21 @@
     _playerDisplayController.realBottomAnchor = tabBarController.tabBar.topAnchor;
 
     if (@available(iOS 18.0, *)) {
-        if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPad) {
-            // Adjust the margins and the constraint to the previous tab bar appearance on iPadOS
-            _playerDisplayController.view.layoutMargins = UIEdgeInsetsMake(0, 0, tabBarController.bottomBar.frame.size.height, 0);
-            _playerDisplayController.realBottomAnchor = tabBarController.bottomBar.topAnchor;
-        }
+        // On iOS 18+ the tab bar adapts between a bottom bar and a sidebar based
+        // on the available space, so anchor the mini player to the correct edge.
+        _playerDisplayController.realBottomAnchor = tabBarController.miniPlayerBottomAnchor;
+
+        __weak VLCBottomTabBarController *weakTabBarController = tabBarController;
+        __weak VLCPlayerDisplayController *weakPlayerDisplayController = _playerDisplayController;
+        tabBarController.onMiniPlayerAnchorChange = ^{
+            VLCPlayerDisplayController *playerDisplayController = weakPlayerDisplayController;
+            VLCBottomTabBarController *currentTabBarController = weakTabBarController;
+            if (playerDisplayController == nil || currentTabBarController == nil) {
+                return;
+            }
+            playerDisplayController.realBottomAnchor = currentTabBarController.miniPlayerBottomAnchor;
+            [playerDisplayController updateBottomAnchor];
+        };
     }
 
     [_playerDisplayController didMoveToParentViewController:tabBarController];

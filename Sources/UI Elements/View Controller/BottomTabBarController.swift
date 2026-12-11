@@ -20,17 +20,30 @@ class BottomTabBarController: UITabBarController {
         return bottomBar
     }()
 
-    lazy var isBottomBarActive: Bool = {
-        if #available(iOS 18.0, *), UIDevice.current.userInterfaceIdiom == .pad,
-           self.responds(to: Selector("setTabBarHidden:animated:")) {
-            self.perform(Selector("setTabBarHidden:animated:"), with: true, with: true)
-            return true
-        }
-
+    var isBottomBarActive: Bool {
         return false
-    }()
+    }
 
     var tabBarHeightConstraint: NSLayoutConstraint?
+
+    @objc weak var editToolbarView: EditToolbar?
+
+    @objc var miniPlayerBottomAnchor: NSLayoutYAxisAnchor {
+        if isTabBarShownAlongBottom {
+            return tabBar.topAnchor
+        }
+        return view.safeAreaLayoutGuide.bottomAnchor
+    }
+
+    @objc var onMiniPlayerAnchorChange: (() -> Void)?
+
+    private var isTabBarShownAlongBottom: Bool {
+        return !tabBar.isHidden
+            && tabBar.frame.width > tabBar.frame.height
+            && tabBar.frame.minY > view.bounds.midY
+    }
+
+    private var isTabBarCurrentlyAlongBottom = false
 
     open override var preferredStatusBarStyle: UIStatusBarStyle {
         return PresentationTheme.current.colors.statusBarStyle
@@ -40,6 +53,11 @@ class BottomTabBarController: UITabBarController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
+
+        if #available(iOS 18.0, *) {
+            mode = .tabSidebar
+            return
+        }
 
         guard isBottomBarActive else {
             return
@@ -75,6 +93,15 @@ class BottomTabBarController: UITabBarController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
 
+        if #available(iOS 18.0, *) {
+            let isBottom = isTabBarShownAlongBottom
+            if isBottom != isTabBarCurrentlyAlongBottom {
+                isTabBarCurrentlyAlongBottom = isBottom
+                onMiniPlayerAnchorChange?()
+            }
+            return
+        }
+
         guard isBottomBarActive else {
             return
         }
@@ -86,8 +113,8 @@ class BottomTabBarController: UITabBarController {
     // MARK: - Helpers
 
     func editToolBar() -> EditToolbar? {
-        if #available(iOS 18.0, *), UIDevice.current.userInterfaceIdiom == .pad {
-            return bottomBar.subviews.filter() { $0 is EditToolbar }.first as? EditToolbar
+        if #available(iOS 18.0, *) {
+            return editToolbarView
         }
 
         return tabBar.subviews.filter() { $0 is EditToolbar }.first as? EditToolbar
@@ -98,7 +125,7 @@ class BottomTabBarController: UITabBarController {
             return
         }
 
-        bottomBar.bringSubviewToFront(editToolbar)
+        editToolbar.superview?.bringSubviewToFront(editToolbar)
         editToolbar.updateEditToolbar(for: model)
         editToolbar.isHidden = false
     }

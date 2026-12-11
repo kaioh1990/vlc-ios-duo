@@ -71,6 +71,8 @@ typedef NS_ENUM(NSUInteger, VLCPlayerDisplayControllerDisplayMode) {
 
 - (void)hintPlayqueueWithDelay:(NSTimeInterval)delay;
 
+- (void)updateBottomAnchor;
+
 @end
 
 NS_ASSUME_NONNULL_END
