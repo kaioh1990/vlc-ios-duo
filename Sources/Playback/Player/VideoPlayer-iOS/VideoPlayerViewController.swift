@@ -602,10 +602,6 @@ class VideoPlayerViewController: UIViewController {
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
 
-        if traitCollection.userInterfaceIdiom != .phone {
-            return
-        }
-
         // safeAreaInsets can take some time to get set.
         // Once updated, check if we need to update the constraints for notches
         adaptVideoOutputToNotch()
@@ -801,29 +797,19 @@ class VideoPlayerViewController: UIViewController {
 private extension VideoPlayerViewController {
     @available(iOS 11.0, *)
     private func adaptVideoOutputToNotch() {
-        // Ignore the constraint updates for iPads and notchless devices.
-        let interfaceIdiom = traitCollection.userInterfaceIdiom
-        if interfaceIdiom != .phone
-            || (interfaceIdiom == .phone && view.safeAreaInsets.bottom == 0) {
-            return
-        }
-
         // Ignore if playing on a external screen since there is no notches.
         if playbackService.isPlayingOnExternalScreen() {
             return
         }
 
-        // 30.0 represents the exact size of the notch
-        let constant: CGFloat = playbackService.currentAspectRatio != AspectRatio.fillToScreen.rawValue ? 30.0 : 0.0
-        let isLandscape = view.bounds.width > view.bounds.height
-
-        if isLandscape {
-            videoOutputViewLeadingConstraint.constant = constant
-            videoOutputViewTrailingConstraint.constant = -constant
-        } else {
-            videoOutputViewLeadingConstraint.constant = 0
-            videoOutputViewTrailingConstraint.constant = 0
-        }
+        // Clear the real, possibly asymmetric safe area (e.g. a single-edge camera strip).
+        let insets = view.safeAreaInsets
+        let fillToScreen = playbackService.currentAspectRatio == AspectRatio.fillToScreen.rawValue
+        let isRightToLeft = view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        let leadingInset = isRightToLeft ? insets.right : insets.left
+        let trailingInset = isRightToLeft ? insets.left : insets.right
+        videoOutputViewLeadingConstraint.constant = fillToScreen ? 0 : leadingInset
+        videoOutputViewTrailingConstraint.constant = fillToScreen ? 0 : -trailingInset
         videoOutputView.layoutIfNeeded()
     }
 

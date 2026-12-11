@@ -108,7 +108,7 @@ static const NSTimeInterval kVLCLocalNetworkReloadDebounceInterval = 0.1;
     [NSLayoutConstraint activateConstraints:@[
         [_scrollView.leftAnchor constraintEqualToAnchor:self.view.leftAnchor],
         [_scrollView.rightAnchor constraintEqualToAnchor:self.view.rightAnchor],
-        [_scrollView.topAnchor constraintEqualToAnchor:self.topLayoutGuide.bottomAnchor],
+        [_scrollView.topAnchor constraintEqualToAnchor:self.view.safeAreaLayoutGuide.topAnchor],
         [_scrollView.bottomAnchor constraintEqualToAnchor:self.view.bottomAnchor],
     ]];
 

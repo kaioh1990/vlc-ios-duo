@@ -74,7 +74,7 @@ class VLCPagingViewController<ButtonBarCellType: UICollectionViewCell>: PagerTab
         buttonBarView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(buttonBarView)
         NSLayoutConstraint.activate([
-            buttonBarView.topAnchor.constraint(equalTo: topLayoutGuide.bottomAnchor),
+            buttonBarView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             buttonBarView.rightAnchor.constraint(equalTo: view.rightAnchor),
             buttonBarView.leftAnchor.constraint(equalTo: view.leftAnchor),
             buttonBarView.heightAnchor.constraint(equalToConstant: buttonbarViewHeight)
@@ -84,7 +84,7 @@ class VLCPagingViewController<ButtonBarCellType: UICollectionViewCell>: PagerTab
         if #available(iOS 11.0, *) {
             bottomGuide = containerView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         } else {
-            bottomGuide = containerView.bottomAnchor.constraint(equalTo: bottomLayoutGuide.topAnchor)
+            bottomGuide = containerView.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor)
         }
         NSLayoutConstraint.activate([
             containerView.topAnchor.constraint(equalTo: buttonBarView.bottomAnchor),
