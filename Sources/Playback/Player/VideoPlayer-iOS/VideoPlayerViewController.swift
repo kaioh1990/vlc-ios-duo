@@ -167,6 +167,9 @@ class VideoPlayerViewController: UIViewController {
     private var idleTimer: Timer?
 
     override var prefersStatusBarHidden: Bool {
+        if isFoldedLayout {
+            return true
+        }
         if traitCollection.horizontalSizeClass == .regular && !playerController.isControlsHidden {
             return false
         }
@@ -191,22 +194,43 @@ class VideoPlayerViewController: UIViewController {
         return .fade
     }
 
-    private lazy var layoutGuide: UILayoutGuide = {
-        var layoutGuide = view.layoutMarginsGuide
+    // MARK: - Foldable layout (half-open player)
 
-        if #available(iOS 11.0, *) {
-            layoutGuide = view.safeAreaLayoutGuide
-        }
-        return layoutGuide
-    }()
+    private let videoAreaGuide = UILayoutGuide()
+    private let controlsAreaGuide = UILayoutGuide()
+
+    /// The guide every control is pinned to. When the device is folded it only
+    /// covers the controls half; otherwise it matches the safe area, as before.
+    private var layoutGuide: UILayoutGuide {
+        return controlsAreaGuide
+    }
+
+    private var videoAreaFullConstraints: [NSLayoutConstraint] = []
+    private var controlsAreaFullConstraints: [NSLayoutConstraint] = []
+    private var videoAreaFoldedConstraints: [NSLayoutConstraint] = []
+    private var controlsAreaFoldedConstraints: [NSLayoutConstraint] = []
+    private var foldedControlsBackgroundConstraints: [NSLayoutConstraint] = []
+
+    private enum FoldedSplitAxis {
+        case leadingTrailing
+        case topBottom
+    }
+
+    private var isFoldedLayout: Bool = false
+    private var foldedSplitAxis: FoldedSplitAxis = .topBottom
+
+    private var currentFoldedSplitAxis: FoldedSplitAxis {
+        // The hinge is assumed to run across the middle of the longer side.
+        return view.bounds.width > view.bounds.height ? .leadingTrailing : .topBottom
+    }
 
     private lazy var videoOutputViewLeadingConstraint: NSLayoutConstraint = {
-        let videoOutputViewLeadingConstraint = videoOutputView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
+        let videoOutputViewLeadingConstraint = videoOutputView.leadingAnchor.constraint(equalTo: videoAreaGuide.leadingAnchor)
         return videoOutputViewLeadingConstraint
     }()
 
     private lazy var videoOutputViewTrailingConstraint: NSLayoutConstraint = {
-        let videoOutputViewTrailingConstraint = videoOutputView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        let videoOutputViewTrailingConstraint = videoOutputView.trailingAnchor.constraint(equalTo: videoAreaGuide.trailingAnchor)
         return videoOutputViewTrailingConstraint
     }()
 
@@ -408,6 +432,15 @@ class VideoPlayerViewController: UIViewController {
         return backgroundGradientView
     }()
 
+    private lazy var foldedControlsBackgroundView: UIView = {
+        let foldedControlsBackgroundView = UIView()
+        foldedControlsBackgroundView.backgroundColor = UIColor(white: 0.08, alpha: 1)
+        foldedControlsBackgroundView.isHidden = true
+        foldedControlsBackgroundView.isUserInteractionEnabled = false
+        foldedControlsBackgroundView.translatesAutoresizingMaskIntoConstraints = false
+        return foldedControlsBackgroundView
+    }()
+
     private var artWorkImageView: UIImageView = {
         let artWorkImageView = UIImageView()
         // TODO: Modernization - This 60% width is computed at init, before the view has bounds, so
@@ -542,14 +575,9 @@ class VideoPlayerViewController: UIViewController {
 
     // MARK: - Constraints
 
-    private lazy var mainLayoutGuide: UILayoutGuide = {
-        let guide: UILayoutGuide
-        if #available(iOS 11.0, *) {
-            return view.safeAreaLayoutGuide
-        } else {
-            return view.layoutMarginsGuide
-        }
-    }()
+    private var mainLayoutGuide: UILayoutGuide {
+        return layoutGuide
+    }
 
     private lazy var videoPlayerControlsHeightConstraint: NSLayoutConstraint = {
         videoPlayerControls.heightAnchor.constraint(equalToConstant: 44)
@@ -715,6 +743,11 @@ class VideoPlayerViewController: UIViewController {
         topBottomBackgroundGradientLayer.frame = view.bounds
         brightnessBackgroundGradientLayer.frame = view.bounds
         volumeBackgroundGradientLayer.frame = view.bounds
+
+        // Re-evaluate the split axis when the view size changes while folded.
+        if isFoldedLayout {
+            setFoldedLayout(true, animated: false)
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -762,9 +795,11 @@ class VideoPlayerViewController: UIViewController {
         navigationController?.navigationBar.isHidden = true
         setupObservers()
         setupViews()
+        setupLayoutGuides()
         setupGestures()
         setupConstraints()
         setupRendererDiscoverer()
+        setupHingeInteraction()
     }
 
     @objc func systemBrightnessChanged() {
@@ -799,6 +834,15 @@ private extension VideoPlayerViewController {
     private func adaptVideoOutputToNotch() {
         // Ignore if playing on a external screen since there is no notches.
         if playbackService.isPlayingOnExternalScreen() {
+            return
+        }
+
+        // The video half is already inside the screen when folded, so no notch
+        // adjustment is needed.
+        if isFoldedLayout {
+            videoOutputViewLeadingConstraint.constant = 0
+            videoOutputViewTrailingConstraint.constant = 0
+            videoOutputView.layoutIfNeeded()
             return
         }
 
@@ -853,6 +897,9 @@ private extension VideoPlayerViewController {
             return
         }
 
+        // Controls stay permanently visible while folded.
+        guard !isFoldedLayout else { return }
+
         idleTimer = nil
         numberOfGestureSeek = 0
         totalSeekDuration = 0
@@ -863,6 +910,9 @@ private extension VideoPlayerViewController {
     }
 
     private func resetIdleTimer() {
+        // Do not start the hide timer while folded; controls stay visible.
+        guard !isFoldedLayout else { return }
+
         guard let safeIdleTimer = idleTimer else {
             idleTimer = Timer.scheduledTimer(timeInterval: 4,
                                              target: self,
@@ -997,6 +1047,9 @@ extension VideoPlayerViewController {
 
     private func setControlsHidden(_ hidden: Bool, animated: Bool) {
         guard !UIAccessibility.isVoiceOverRunning || !hidden else { return }
+
+        // While folded the controls act as a permanent remote and must stay visible.
+        guard !(hidden && isFoldedLayout) else { return }
 
         if (equalizerPopupView.isShown || trackSelectorPopupView.isShown) && hidden {
             return
@@ -1435,7 +1488,8 @@ private extension VideoPlayerViewController {
 
         view.bringSubviewToFront(statusLabel)
         view.sendSubviewToBack(videoOutputView)
-        view.insertSubview(backgroundGradientView, aboveSubview: videoOutputView)
+        view.insertSubview(foldedControlsBackgroundView, aboveSubview: videoOutputView)
+        view.insertSubview(backgroundGradientView, aboveSubview: foldedControlsBackgroundView)
         view.insertSubview(sideBackgroundGradientView, aboveSubview: backgroundGradientView)
         videoOutputView.addSubview(artWorkImageView)
     }
@@ -1459,6 +1513,16 @@ private extension VideoPlayerViewController {
 
         panRecognizer.require(toFail: leftSwipeRecognizer)
         panRecognizer.require(toFail: rightSwipeRecognizer)
+    }
+
+    private func setupHingeInteraction() {
+        if #available(iOS 27.1, *) {
+            let interaction = UIHingeInteraction { [weak self] _, update in
+                let partiallyOpen = update.hinge?.status == .partiallyOpen
+                self?.setFoldedLayout(partiallyOpen, animated: true)
+            }
+            view.addInteraction(interaction)
+        }
     }
 
     private func shouldDisableGestures(_ disable: Bool) {
@@ -1504,8 +1568,136 @@ private extension VideoPlayerViewController {
         setupLongPressPlaybackSpeedConstraints()
     }
 
+    private func setupLayoutGuides() {
+        view.addLayoutGuide(videoAreaGuide)
+        view.addLayoutGuide(controlsAreaGuide)
+
+        buildFullConstraintSets()
+        NSLayoutConstraint.activate(videoAreaFullConstraints)
+        NSLayoutConstraint.activate(controlsAreaFullConstraints)
+    }
+
+    private func buildFullConstraintSets() {
+        videoAreaFullConstraints = [
+            videoAreaGuide.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            videoAreaGuide.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            videoAreaGuide.topAnchor.constraint(equalTo: view.topAnchor),
+            videoAreaGuide.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        ]
+        controlsAreaFullConstraints = [
+            controlsAreaGuide.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+            controlsAreaGuide.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+            controlsAreaGuide.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            controlsAreaGuide.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+        ]
+    }
+
+    private func rebuildFoldedConstraintSets(for axis: FoldedSplitAxis) {
+        NSLayoutConstraint.deactivate(videoAreaFoldedConstraints)
+        NSLayoutConstraint.deactivate(controlsAreaFoldedConstraints)
+        NSLayoutConstraint.deactivate(foldedControlsBackgroundConstraints)
+
+        switch axis {
+        case .leadingTrailing:
+            // Video on the leading half, controls on the trailing half.
+            videoAreaFoldedConstraints = [
+                videoAreaGuide.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                videoAreaGuide.trailingAnchor.constraint(equalTo: view.centerXAnchor),
+                videoAreaGuide.topAnchor.constraint(equalTo: view.topAnchor),
+                videoAreaGuide.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            ]
+            controlsAreaFoldedConstraints = [
+                controlsAreaGuide.leadingAnchor.constraint(equalTo: view.centerXAnchor),
+                controlsAreaGuide.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+                controlsAreaGuide.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+                controlsAreaGuide.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            ]
+            foldedControlsBackgroundConstraints = [
+                foldedControlsBackgroundView.leadingAnchor.constraint(equalTo: view.centerXAnchor),
+                foldedControlsBackgroundView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                foldedControlsBackgroundView.topAnchor.constraint(equalTo: view.topAnchor),
+                foldedControlsBackgroundView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            ]
+        case .topBottom:
+            // Video on the top half, controls on the bottom half.
+            videoAreaFoldedConstraints = [
+                videoAreaGuide.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                videoAreaGuide.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                videoAreaGuide.topAnchor.constraint(equalTo: view.topAnchor),
+                videoAreaGuide.bottomAnchor.constraint(equalTo: view.centerYAnchor),
+            ]
+            controlsAreaFoldedConstraints = [
+                controlsAreaGuide.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor),
+                controlsAreaGuide.trailingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.trailingAnchor),
+                controlsAreaGuide.topAnchor.constraint(equalTo: view.centerYAnchor),
+                controlsAreaGuide.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            ]
+            foldedControlsBackgroundConstraints = [
+                foldedControlsBackgroundView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+                foldedControlsBackgroundView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+                foldedControlsBackgroundView.topAnchor.constraint(equalTo: view.centerYAnchor),
+                foldedControlsBackgroundView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            ]
+        }
+    }
+
+    func setFoldedLayout(_ folded: Bool, animated: Bool) {
+        let axis = currentFoldedSplitAxis
+        guard folded != isFoldedLayout || (folded && foldedSplitAxis != axis) else {
+            return
+        }
+
+        isFoldedLayout = folded
+        foldedSplitAxis = axis
+
+        if folded {
+            NSLayoutConstraint.deactivate(videoAreaFullConstraints)
+            NSLayoutConstraint.deactivate(controlsAreaFullConstraints)
+            rebuildFoldedConstraintSets(for: axis)
+            NSLayoutConstraint.activate(videoAreaFoldedConstraints)
+            NSLayoutConstraint.activate(controlsAreaFoldedConstraints)
+            NSLayoutConstraint.activate(foldedControlsBackgroundConstraints)
+        } else {
+            NSLayoutConstraint.deactivate(videoAreaFoldedConstraints)
+            NSLayoutConstraint.deactivate(controlsAreaFoldedConstraints)
+            NSLayoutConstraint.deactivate(foldedControlsBackgroundConstraints)
+            NSLayoutConstraint.activate(videoAreaFullConstraints)
+            NSLayoutConstraint.activate(controlsAreaFullConstraints)
+        }
+
+        foldedControlsBackgroundView.isHidden = !folded
+        backgroundGradientView.isHidden = folded
+        sideBackgroundGradientView.isHidden = folded
+
+        if #available(iOS 11.0, *) {
+            adaptVideoOutputToNotch()
+        }
+
+        if folded {
+            // Suspend auto-hide: show the controls and do not start the hide timer.
+            idleTimer?.invalidate()
+            idleTimer = nil
+            setControlsHidden(false, animated: false)
+        } else {
+            // Restore the normal auto-hide behaviour.
+            resetIdleTimer()
+        }
+
+        setNeedsStatusBarAppearanceUpdate()
+
+        let animations = {
+            self.view.layoutIfNeeded()
+        }
+        if animated {
+            UIView.animate(withDuration: 0.3, animations: animations)
+        } else {
+            animations()
+        }
+    }
+
     private func setupTitleSelectionConstraints() {
         NSLayoutConstraint.activate([
+            // Full-screen modal picker: its dimmed backdrop covers the whole player, folded or not.
             titleSelectionView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             titleSelectionView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             titleSelectionView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -1517,7 +1709,7 @@ private extension VideoPlayerViewController {
         let heightConstraint = slider.heightAnchor.constraint(lessThanOrEqualToConstant: 170)
         let topConstraint = slider.topAnchor.constraint(equalTo: mediaNavigationBar.bottomAnchor)
         let bottomConstraint = slider.bottomAnchor.constraint(equalTo: scrubProgressBar.topAnchor, constant: -10)
-        let yConstraint = slider.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+        let yConstraint = slider.centerYAnchor.constraint(equalTo: layoutGuide.centerYAnchor)
         heightConstraint.priority = .required
         topConstraint.priority = .defaultHigh
         bottomConstraint.priority = .defaultHigh
@@ -1548,14 +1740,14 @@ private extension VideoPlayerViewController {
     }
 
     private func setupVideoOutputConstraints() {
-        videoOutputViewLeadingConstraint = videoOutputView.leadingAnchor.constraint(equalTo: view.leadingAnchor)
-        videoOutputViewTrailingConstraint = videoOutputView.trailingAnchor.constraint(equalTo: view.trailingAnchor)
+        videoOutputViewLeadingConstraint = videoOutputView.leadingAnchor.constraint(equalTo: videoAreaGuide.leadingAnchor)
+        videoOutputViewTrailingConstraint = videoOutputView.trailingAnchor.constraint(equalTo: videoAreaGuide.trailingAnchor)
 
         NSLayoutConstraint.activate([
             videoOutputViewLeadingConstraint,
             videoOutputViewTrailingConstraint,
-            videoOutputView.topAnchor.constraint(equalTo: view.topAnchor),
-            videoOutputView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            videoOutputView.topAnchor.constraint(equalTo: videoAreaGuide.topAnchor),
+            videoOutputView.bottomAnchor.constraint(equalTo: videoAreaGuide.bottomAnchor),
         ])
     }
 
@@ -1571,7 +1763,7 @@ private extension VideoPlayerViewController {
     private func setupMediaNavigationBarConstraints() {
         let padding: CGFloat = 16
         NSLayoutConstraint.activate([
-            mediaNavigationBar.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            mediaNavigationBar.centerXAnchor.constraint(equalTo: layoutGuide.centerXAnchor),
             mediaNavigationBar.leadingAnchor.constraint(equalTo: videoPlayerControls.leadingAnchor, constant: -8),
             mediaNavigationBar.trailingAnchor.constraint(equalTo: videoPlayerControls.trailingAnchor, constant: 8),
             mediaNavigationBar.topAnchor.constraint(equalTo: layoutGuide.topAnchor,
@@ -1591,7 +1783,7 @@ private extension VideoPlayerViewController {
                                                          constant: padding),
             videoPlayerControls.trailingAnchor.constraint(equalTo: layoutGuide.trailingAnchor,
                                                           constant: -padding),
-            videoPlayerControls.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor,
+            videoPlayerControls.widthAnchor.constraint(lessThanOrEqualTo: layoutGuide.widthAnchor,
                                                        constant: -2 * minPadding),
             videoPlayerControlsBottomConstraint
         ])
@@ -1609,14 +1801,14 @@ private extension VideoPlayerViewController {
 
     private func setupStatusLabelConstraints() {
         NSLayoutConstraint.activate([
-            statusLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            statusLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor)
+            statusLabel.centerXAnchor.constraint(equalTo: layoutGuide.centerXAnchor),
+            statusLabel.centerYAnchor.constraint(equalTo: layoutGuide.centerYAnchor)
         ])
     }
 
     private func setupLongPressPlaybackSpeedConstraints() {
         NSLayoutConstraint.activate([
-            longPressPlaybackSpeedView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            longPressPlaybackSpeedView.centerXAnchor.constraint(equalTo: layoutGuide.centerXAnchor),
             longPressPlaybackSpeedView.centerYAnchor.constraint(equalTo: mediaNavigationBar.centerYAnchor)
         ])
     }
